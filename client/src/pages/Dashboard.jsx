@@ -3,6 +3,9 @@ import api from '../services/api';
 import { Plus, TrendingUp, DollarSign, Activity, Percent } from 'lucide-react';
 import { BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import StockModal from '../components/StockModal';
+import AIInsights from '../components/AIInsights';
+import SmartInsights from '../components/SmartInsights';
+import AIChatbot from '../components/AIChatbot';
 import toast from 'react-hot-toast';
 import './Dashboard.css';
 
@@ -12,6 +15,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingStock, setEditingStock] = useState(null);
+  const [selectedSymbol, setSelectedSymbol] = useState(null);
 
   const fetchPortfolio = async () => {
     try {
@@ -20,22 +24,12 @@ const Dashboard = () => {
       setPortfolio(stocks);
       
       if (stocks.length > 0) {
+        // Auto-select the first stock for trend prediction if none selected
+        setSelectedSymbol(prev => prev || stocks[0].symbol);
+        
         const symbols = stocks.map(s => s.symbol).join(',');
         const quotesRes = await api.get(`/portfolio/quotes?symbols=${symbols}`);
         setQuotes(quotesRes.data);
-        
-        // Subtle alert for major price movers
-        const randomStock = stocks[Math.floor(Math.random() * stocks.length)];
-        const q = quotesRes.data[randomStock.symbol];
-        if (q && q.regularMarketChangePercent) {
-          const change = q.regularMarketChangePercent;
-          if (Math.abs(change) > 3) {
-             toast(
-               `${randomStock.symbol} moved ${change > 0 ? '+' : ''}${change.toFixed(2)}% today!`,
-               { icon: change > 0 ? '🚀' : '🔻' }
-             );
-          }
-        }
       }
       setLoading(false);
     } catch (err) {
@@ -47,7 +41,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchPortfolio();
-    const interval = setInterval(fetchPortfolio, 60000); // 1 minute auto refresh
+    const interval = setInterval(fetchPortfolio, 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -64,7 +58,6 @@ const Dashboard = () => {
       setEditingStock(null);
       fetchPortfolio();
     } catch (err) {
-      console.error(err);
       toast.error('Failed to save stock');
     }
   };
@@ -75,7 +68,6 @@ const Dashboard = () => {
       toast.success('Stock removed successfully');
       fetchPortfolio();
     } catch (err) {
-      console.error(err);
       toast.error('Failed to delete stock');
     }
   };
@@ -90,8 +82,6 @@ const Dashboard = () => {
     const value = currentPrice * stock.quantity;
     const cost = stock.purchasePrice * stock.quantity;
     const profit = value - cost;
-    const profitPercent = cost > 0 ? (profit / cost) * 100 : 0;
-    
     totalCost += cost;
     totalValue += value;
     if (quote.regularMarketChange) {
@@ -103,7 +93,7 @@ const Dashboard = () => {
       currentPrice,
       value,
       profit,
-      profitPercent,
+      profitPercent: cost > 0 ? (profit / cost) * 100 : 0,
       dayChangePercent: quote.regularMarketChangePercent || 0
     };
   });
@@ -111,7 +101,6 @@ const Dashboard = () => {
   const totalProfit = totalValue - totalCost;
   const totalProfitPercent = totalCost > 0 ? (totalProfit / totalCost) * 100 : 0;
 
-  // Chart Data Preparation
   const barData = augmentedPortfolio.map(s => ({
     name: s.symbol,
     Value: s.value,
@@ -140,6 +129,9 @@ const Dashboard = () => {
         </button>
       </div>
 
+      {/* AI Smart Insights Panel */}
+      {portfolio.length > 0 && <SmartInsights portfolio={portfolio} />}
+
       {/* KPI Stats */}
       <div className="stats-grid mb-4">
         <div className="stat-card glass-panel">
@@ -147,8 +139,8 @@ const Dashboard = () => {
             <DollarSign className="stat-icon text-primary" />
           </div>
           <div>
-            <p className="stat-label">Total Current Value</p>
-            <h3 className="stat-value">₹{totalValue.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</h3>
+            <p className="stat-label">Total Portfolio Value</p>
+            <h3 className="stat-value">₹{totalValue.toLocaleString('en-IN', {minimumFractionDigits: 2})}</h3>
           </div>
         </div>
         <div className="stat-card glass-panel">
@@ -157,8 +149,8 @@ const Dashboard = () => {
           </div>
           <div>
             <p className="stat-label">All-time Profit/Loss</p>
-            <h3 className={`stat-value ${totalProfit > 0 ? 'text-success' : totalProfit < 0 ? 'text-danger' : ''}`}>
-              {totalProfit >= 0 ? '+' : ''}₹{totalProfit.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+            <h3 className={`stat-value ${totalProfit >= 0 ? 'text-success' : 'text-danger'}`}>
+              {totalProfit >= 0 ? '+' : ''}₹{totalProfit.toLocaleString('en-IN', {minimumFractionDigits: 2})}
             </h3>
           </div>
         </div>
@@ -167,28 +159,28 @@ const Dashboard = () => {
             <Percent className="stat-icon text-danger" />
           </div>
           <div>
-            <p className="stat-label">Performance ROI</p>
-            <h3 className={`stat-value ${totalProfitPercent > 0 ? 'text-success' : totalProfitPercent < 0 ? 'text-danger' : ''}`}>
+            <p className="stat-label">Portfolio ROI</p>
+            <h3 className={`stat-value ${totalProfitPercent >= 0 ? 'text-success' : 'text-danger'}`}>
               {totalProfitPercent >= 0 ? '+' : ''}{totalProfitPercent.toFixed(2)}%
             </h3>
           </div>
         </div>
       </div>
 
-      {/* Advanced Charts Grid */}
+      {/* AI Insights Section (Trend, Risk, News) */}
+      <AIInsights symbol={selectedSymbol} portfolio={portfolio} />
+
+      {/* Chart Grid */}
       <div className="chart-grid mb-4">
         <div className="chart-container glass-panel">
-          <h3>Asset Allocation & Value</h3>
+          <h3>Asset Allocation</h3>
           <div style={{ height: '300px', marginTop: '1rem' }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={barData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
                 <XAxis dataKey="name" stroke="var(--text-muted)" />
-                <YAxis stroke="var(--text-muted)" tickFormatter={(val) => `₹${val}`} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-light)' }} 
-                  itemStyle={{color: 'var(--text-light)'}} 
-                />
+                <YAxis stroke="var(--text-muted)" />
+                <Tooltip contentStyle={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px' }} />
                 <Legend />
                 <Bar dataKey="Cost" fill="#94a3b8" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="Value" fill="#6d28d9" radius={[4, 4, 0, 0]} />
@@ -196,91 +188,70 @@ const Dashboard = () => {
             </ResponsiveContainer>
           </div>
         </div>
-
         <div className="chart-container glass-panel">
-          <h3>Recent Performance Trend (Est)</h3>
+          <h3>Estimated Growth</h3>
           <div style={{ height: '300px', marginTop: '1rem' }}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={historyData}>
-                <defs>
-                  <linearGradient id="colorVal" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
                 <XAxis dataKey="name" stroke="var(--text-muted)" />
-                <YAxis stroke="var(--text-muted)" domain={['auto', 'auto']} tickFormatter={(val) => `₹${val}`} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-light)' }} 
-                />
-                <Area type="monotone" dataKey="value" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorVal)" />
+                <YAxis stroke="var(--text-muted)" domain={['auto', 'auto']} />
+                <Tooltip contentStyle={{ backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px' }} />
+                <Area type="monotone" dataKey="value" stroke="#10b981" fillOpacity={0.2} fill="#10b981" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      {/* Holdings Table */}
+      {/* Portfolio Table */}
       <div className="portfolio-list glass-panel">
         <div className="portfolio-list-header">
-          <h3>Your Current Holdings</h3>
+           <h3>Your Current Holdings</h3>
+           <p className="text-sm text-muted">Click any row to analyze specific stock AI insights.</p>
         </div>
         <div className="table-responsive">
           <table className="portfolio-table">
             <thead>
               <tr>
                 <th>Symbol</th>
-                <th>Quantity</th>
-                <th>Avg. Cost</th>
-                <th>Current Price</th>
-                <th>Today's Change</th>
-                <th>Total Value</th>
-                <th>Total Return</th>
+                <th>Qty</th>
+                <th>Cost</th>
+                <th>Price</th>
+                <th>Day %</th>
+                <th>Value</th>
+                <th>Return</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {augmentedPortfolio.length === 0 ? (
-                <tr>
-                  <td colSpan="8" className="text-center p-4 text-muted">No stocks tracking. Add one to see real-time data!</td>
+              {augmentedPortfolio.map(stock => (
+                <tr key={stock._id} className={selectedSymbol === stock.symbol ? 'selected-row' : ''} onClick={() => setSelectedSymbol(stock.symbol)}>
+                  <td className="font-bold text-primary">{stock.symbol}</td>
+                  <td>{stock.quantity}</td>
+                  <td>₹{stock.purchasePrice.toFixed(2)}</td>
+                  <td>₹{stock.currentPrice.toFixed(2)}</td>
+                  <td className={stock.dayChangePercent >= 0 ? 'text-success' : 'text-danger'}>{stock.dayChangePercent.toFixed(2)}%</td>
+                  <td>₹{stock.value.toFixed(2)}</td>
+                  <td className={stock.profit >= 0 ? 'text-success' : 'text-danger'}>
+                    ₹{stock.profit.toFixed(2)} ({stock.profitPercent.toFixed(2)}%)
+                  </td>
+                  <td>
+                    <button className="btn-sm btn-outline" onClick={(e) => { e.stopPropagation(); setEditingStock(stock); setIsModalOpen(true); }}>Edit</button>
+                  </td>
                 </tr>
-              ) : (
-                augmentedPortfolio.map(stock => (
-                  <tr key={stock._id}>
-                    <td className="font-bold text-primary">{stock.symbol}</td>
-                    <td>{stock.quantity}</td>
-                    <td>₹{stock.purchasePrice.toFixed(2)}</td>
-                    <td className="font-bold">₹{stock.currentPrice.toFixed(2)}</td>
-                    <td className={stock.dayChangePercent > 0 ? 'text-success' : stock.dayChangePercent < 0 ? 'text-danger' : ''}>
-                      {stock.dayChangePercent > 0 ? '+' : ''}{stock.dayChangePercent.toFixed(2)}%
-                    </td>
-                    <td className="font-bold">₹{stock.value.toFixed(2)}</td>
-                    <td className={stock.profit > 0 ? 'text-success' : stock.profit < 0 ? 'text-danger' : ''}>
-                      {stock.profit > 0 ? '+' : ''}₹{stock.profit.toFixed(2)} <br/>
-                      <span className="text-sm opacity-75">({stock.profitPercent > 0 ? '+' : ''}{stock.profitPercent.toFixed(2)}%)</span>
-                    </td>
-                    <td>
-                      <div className="action-buttons">
-                        <button className="btn-sm btn-outline" onClick={() => { setEditingStock(stock); setIsModalOpen(true); }}>Edit</button>
-                        <button className="btn-sm btn-danger margin-l-2" onClick={() => handleDelete(stock._id)}>Sell</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
       </div>
 
       {isModalOpen && (
-        <StockModal 
-          stock={editingStock} 
-          onClose={() => { setIsModalOpen(false); setEditingStock(null); }}
-          onSave={handleSaveStock}
-        />
+        <StockModal stock={editingStock} onClose={() => setIsModalOpen(false)} onSave={handleSaveStock} />
       )}
+
+      {/* Floating AI Assistant */}
+      <AIChatbot portfolio={portfolio} />
     </div>
   );
 };

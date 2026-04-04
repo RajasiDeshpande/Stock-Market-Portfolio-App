@@ -21,6 +21,7 @@ mongoose.connect(MONGODB_URI)
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/portfolio', require('./routes/portfolio'));
 app.use('/api/watchlist', require('./routes/watchlist'));
+app.use('/api/ai', require('./routes/ai'));
 
 // Basic route for testing
 app.get('/', (req, res) => {
