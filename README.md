@@ -1,75 +1,33 @@
-# Stock Management Portfolio App (AI-Powered)
+# 📈 AI-Powered Stock Management Portfolio App
 
-This is a full-stack MERN application enhanced with a Python AI microservice for stock trend prediction and portfolio risk analysis.
-
-## Prerequisites
-
-- **Node.js**: v18+ (tested on v20+)
-- **MongoDB**: Local or Atlas connection string
-- **Python**: v3.9+ (with `pip`)
-- **Git**
+Transform your financial tracking with a state-of-the-art **MERN + AI** stock portfolio manager. This application doesn't just track your holdings—it acts as an intelligent assistant, providing deep market insights, risk profiling, and predictive analytics.
 
 ---
 
-## Project Structure
+## 🚀 Experience the Future of Portfolio Management
 
-- `client/`: React frontend (Vite)
-- `server/`: Node.js Express backend
-- `ai-service/`: Python FastAPI AI service
+Built with extreme attention to **aesthetics and performance**, this dashboard uses a modern glassmorphism design and real-time market data to give you a 360-degree view of your investments.
 
----
+### 🤖 Intelligent Features
+- **AI Chatbot (GPT-4o)**: A conversational assistant that understands your specific holdings. Ask it "Should I buy more Reliance?" or "Analyze my overall risk" for instant, context-aware advice.
+- **Trend Prediction**: Uses a **Linear Regression** model to forecast 30-day price trends and provide clear **Buy/Hold/Sell** suggestions.
+- **News Sentiment Analysis**: Real-time news aggregation with AI-powered sentiment scoring (Positive/Negative/Neutral) using the VADER engine.
+- **Portfolio Risk Engine**: Calculates annualized volatility and classifies your portfolio risk (Low, Medium, High) based on diversification and market fluctuations.
+- **Smart Insights Panel**: Contextual cards that give you daily financial tips, diversification warnings, and health checks.
 
-## Getting Started
-
-Follow these steps to run all three services:
-
-### 1. Backend Server (Node.js)
-Open a terminal in the `server` directory:
-```bash
-cd server
-npm install
-# Create .env file with your MONGODB_URI and JWT_SECRET
-npm run dev
-```
-The server will run on `http://localhost:5000`.
-
-### 2. AI Microservice (Python)
-Open a separate terminal in the `ai-service` directory:
-```bash
-cd ai-service
-# (Optional) Create a virtual environment
-python -m venv venv
-.\venv\Scripts\activate  # Windows
-source venv/bin/activate  # macOS/Linux
-
-pip install -r requirements.txt
-python main.py
-```
-The AI service will run on `http://localhost:8000`.
-
-### 3. Frontend Client (React)
-Open a third terminal in the `client` directory:
-```bash
-cd client
-npm install
-npm run dev
-```
-The client will run on `http://localhost:5173`.
+### 💎 Core Functionality
+- **Real-Time Quotes**: Live price tracking via Yahoo Finance integration.
+- **Interactive Data Viz**: High-performance charts using **Recharts** for asset allocation and estimated growth.
+- **CRUD Operations**: Add, edit, and sell shares with automatic profit/loss calculations.
+- **Multi-Currency Support**: Primary support for Indian (NSE/BSE) and International symbols.
 
 ---
 
-## Features
+## 🛠️ Technology Stack
 
-- **Real-time Data**: Integrated with Yahoo Finance API.
-- **AI Predictions**: 30-day stock trend forecasting with Buy/Sell/Hold suggestions.
-- **Portfolio Analytics**: Deep insights into your asset allocation and performance.
-- **Risk Analysis**: AI-calculated volatility and risk level classification.
-- **Modern UI**: Full-screen dashboard with glassmorphism aesthetics and responsive charts.
-
----
-
-## Troubleshooting
-
-- **MongoDB connection**: Ensure MongoDB is running and the `MONGODB_URI` in `server/.env` is correct.
-- **AI Service connection**: Verify `ai-service` is running on port 8000.
-- **Python Dependencies**: If you encounter errors, try `pip install --upgrade pip` and re-run the `requirements.txt` installation.
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | React (Vite), Lucide-Icons, Recharts, Vanila CSS (Glassmorphism) |
+| **Backend** | Node.js, Express, JWT Authentication, Mongoose |
+| **Database** | MongoDB (NoSQL) |
+| **AI Engine** | Python, FastAPI, Scikit-Learn, yFinance, VaderSentiment |
